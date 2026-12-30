@@ -35,7 +35,7 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="THIS MACHINE" FontSize="11" FontWeight="Bold" Foreground="#89B4FA" />
 
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
                         <TextBox x:Name="MachineNameBox"
                                  Height="34"
                                  Padding="10,6"
@@ -44,6 +44,7 @@
                                  BorderBrush="#45475A" />
                         <Button Grid.Column="1"
                                 Content="Save Name"
+                                Margin="8,0,0,0"
                                 Padding="14,0"
                                 Height="34"
                                 Click="OnSaveNameClick"
@@ -54,7 +55,7 @@
                     </Grid>
 
                     <TextBlock Text="Session Security Key" FontSize="12" Foreground="#BAC2DE" />
-                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                         <Border Background="#181825" CornerRadius="6" Padding="12,8" BorderBrush="#45475A" BorderThickness="1">
                             <TextBlock x:Name="SecurityKeyText"
                                        Text="••••-••••-••••"
@@ -68,6 +69,7 @@
                         <Button x:Name="ToggleKeyButton"
                                 Grid.Column="1"
                                 Content="Show"
+                                Margin="6,0,0,0"
                                 Padding="12,0"
                                 Height="36"
                                 Click="OnToggleShowKeyClick"
@@ -78,6 +80,7 @@
 
                         <Button Grid.Column="2"
                                 Content="Copy"
+                                Margin="6,0,0,0"
                                 Padding="12,0"
                                 Height="36"
                                 Click="OnCopyKeyClick"
@@ -88,6 +91,7 @@
 
                         <Button Grid.Column="3"
                                 Content="New Key"
+                                Margin="6,0,0,0"
                                 Padding="12,0"
                                 Height="36"
                                 Click="OnRegenerateKeyClick"
@@ -109,8 +113,8 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="CONNECT TO PEER" FontSize="11" FontWeight="Bold" Foreground="#89B4FA" />
 
-                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
-                        <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="*,*,Auto">
+                        <StackPanel Spacing="4" Margin="0,0,8,0">
                             <TextBlock Text="Remote Machine Name or IP" FontSize="12" Foreground="#BAC2DE" />
                             <TextBox x:Name="PeerTargetBox"
                                      Height="34"
@@ -120,7 +124,7 @@
                                      BorderBrush="#45475A" />
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Spacing="4">
+                        <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,8,0">
                             <TextBlock Text="Remote Security Key" FontSize="12" Foreground="#BAC2DE" />
                             <TextBox x:Name="PeerKeyBox"
                                      Height="34"
