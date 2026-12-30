@@ -193,11 +193,15 @@ public sealed class FileTransferService
             IsVerified: false));
     }
 
-    public async void HandleFileTransferComplete(ReadOnlySpan<byte> frame)
+    public void HandleFileTransferComplete(ReadOnlySpan<byte> frame)
     {
         var complete = Protocol.DeserializeJson<FileTransferCompletePayload>(frame[1..]);
         if (!_incoming.TryRemove(complete.TransferId, out var state)) return;
+        _ = CompleteFileTransferAsync(complete, state);
+    }
 
+    private async Task CompleteFileTransferAsync(FileTransferCompletePayload complete, IncomingTransferState state)
+    {
         try
         {
             await state.Stream.FlushAsync();

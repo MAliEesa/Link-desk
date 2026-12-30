@@ -53,8 +53,17 @@ jobs:
 
       - name: Publish Linux binary and build .deb package
         run: |
-          chmod +x build-linux.sh installer/linux/build-deb.sh
-          ./build-linux.sh
+          dotnet publish LinkDesk/LinkDesk.csproj \
+            -c Release \
+            -r linux-x64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            -p:DebugType=none \
+            -p:DebugSymbols=false \
+            -o Release-Build/linux-x64
+          chmod +x Release-Build/linux-x64/LinkDesk installer/linux/build-deb.sh
           ./installer/linux/build-deb.sh
 
       - name: Upload Linux binary and .deb package artifacts

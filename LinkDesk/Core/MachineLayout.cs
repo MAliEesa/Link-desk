@@ -1,17 +1,18 @@
-namespace LinkDesk;
-
-/// <summary>
-/// Relative placement of the remote machine with respect to the local machine.
-/// </summary>
-public enum RelativePosition
+namespace LinkDesk
 {
-    Left = 0,
-    Right = 1,
-    Top = 2,
-    Bottom = 3
+    /// <summary>
+    /// Relative placement of the remote machine with respect to the local machine.
+    /// </summary>
+    public enum RelativePosition
+    {
+        Left = 0,
+        Right = 1,
+        Top = 2,
+        Bottom = 3
+    }
 }
 
-namespace Core
+namespace LinkDesk.Core
 {
     /// <summary>
     /// Stores the spatial relationship between the local PC and the remote PC,

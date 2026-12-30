@@ -11,8 +11,18 @@ STAGE_DIR="${ROOT_DIR}/Release-Build/deb-staging"
 OUT_DEB="${ROOT_DIR}/Release-Build/${PKG_NAME}_${VERSION}_${ARCH}.deb"
 
 if [[ ! -f "${BIN_PATH}" ]]; then
-    echo "Binary not found at ${BIN_PATH}. Running build-linux.sh first..."
-    "${ROOT_DIR}/build-linux.sh"
+    echo "Binary not found at ${BIN_PATH}. Publishing linux-x64 binary first..."
+    dotnet publish "${ROOT_DIR}/LinkDesk/LinkDesk.csproj" \
+        -c Release \
+        -r linux-x64 \
+        --self-contained true \
+        -p:PublishSingleFile=true \
+        -p:IncludeNativeLibrariesForSelfExtract=true \
+        -p:EnableCompressionInSingleFile=true \
+        -p:DebugType=none \
+        -p:DebugSymbols=false \
+        -o "${ROOT_DIR}/Release-Build/linux-x64"
+    chmod +x "${BIN_PATH}"
 fi
 
 rm -rf "${STAGE_DIR}"

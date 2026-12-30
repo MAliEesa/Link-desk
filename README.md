@@ -30,29 +30,21 @@ LinkDesk is a cross-platform **.NET 8 + Avalonia UI** desktop application that l
 ## Windows Setup
 
 ### Option A: Use the Windows Installer Wizard
-1. Build the single-file executable by double-clicking `build-exe.bat` (outputs `Release-Build\win-x64\LinkDesk.exe`).
+1. Download `LinkDesk.exe` from GitHub Actions Artifacts (or run `dotnet publish LinkDesk/LinkDesk.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o Release-Build/win-x64`).
 2. Compile `installer\windows\LinkDesk.iss` with **Inno Setup 6** to generate `Release-Build\LinkDesk-Setup-x64.exe`.
 3. Run `LinkDesk-Setup-x64.exe` and follow the Setup Wizard (**Next → Next → Install → Finish**), with Start Menu and optional Desktop shortcuts.
 
 ### Option B: Portable Single-File Executable (No Installer Required)
-1. Double-click `build-exe.bat`.
-2. Copy `Release-Build\win-x64\LinkDesk.exe` to any Windows 10/11 PC and double-click to run (the .NET 8 runtime is bundled inside).
+1. Download `LinkDesk.exe` from GitHub Actions Artifacts (or publish it with `dotnet publish`).
+2. Copy `LinkDesk.exe` to any Windows 10/11 PC and double-click to run (the .NET 8 runtime is bundled inside).
 3. Allow TCP port `48721` and UDP port `48722` in Windows Firewall on your private network.
 
 ---
 
 ## Linux Setup
 
-### 1. Build & Package `.deb` Installer (Debian / Ubuntu)
-On a Linux machine with the **.NET 8 SDK** and `dpkg-deb` installed:
-```bash
-chmod +x build-linux.sh installer/linux/build-deb.sh
-./build-linux.sh
-./installer/linux/build-deb.sh
-```
-This produces:
-- Standalone single-file binary: `Release-Build/linux-x64/LinkDesk`
-- Debian/Ubuntu installer: `Release-Build/linkdesk_1.0.0_amd64.deb`
+### 1. Install on Debian / Ubuntu
+Download the `.deb` package from GitHub Actions Artifacts (or build it locally on Linux with the .NET 8 SDK and `dpkg-deb` via `chmod +x installer/linux/build-deb.sh && ./installer/linux/build-deb.sh`).
 
 Install the `.deb` package cleanly with:
 ```bash
