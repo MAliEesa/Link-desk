@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using System.Runtime.Versioning;
 using LinkDesk.Core;
 
 namespace LinkDesk.Platform.Windows;
@@ -9,6 +10,7 @@ namespace LinkDesk.Platform.Windows;
 /// DoDragDrop/IDropSource/IDataObject with CF_HDROP on receiver), implemented with pure
 /// Win32/COM P/Invoke so no WinForms/WPF dependency is required.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class WindowsDragDropBridge : IDragDropBridge
 {
     private const uint WS_POPUP = 0x80000000;

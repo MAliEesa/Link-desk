@@ -52,7 +52,7 @@ public static class PlatformFactory
         NetworkManager network,
         FileTransferService fileTransfer) => session switch
     {
-        DesktopSessionKind.Windows => new WindowsClipboardService(network, fileTransfer),
+        DesktopSessionKind.Windows when OperatingSystem.IsWindows() => new WindowsClipboardService(network, fileTransfer),
         DesktopSessionKind.LinuxX11 or DesktopSessionKind.LinuxWayland => new LinuxClipboardService(network, fileTransfer, session),
         _ => throw new PlatformNotSupportedException()
     };
@@ -64,7 +64,7 @@ public static class PlatformFactory
         FileTransferService fileTransfer,
         IClipboardSyncService clipboard) => session switch
     {
-        DesktopSessionKind.Windows => new WindowsDragDropBridge(network, layout, fileTransfer),
+        DesktopSessionKind.Windows when OperatingSystem.IsWindows() => new WindowsDragDropBridge(network, layout, fileTransfer),
         DesktopSessionKind.LinuxX11 => new LinuxX11DragDropBridge(network, layout, fileTransfer),
         DesktopSessionKind.LinuxWayland => new LinuxWaylandDragDropFallback(fileTransfer, (LinuxClipboardService)clipboard),
         _ => throw new PlatformNotSupportedException()

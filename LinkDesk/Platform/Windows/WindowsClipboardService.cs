@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text;
 using LinkDesk.Core;
 
@@ -8,6 +9,7 @@ namespace LinkDesk.Platform.Windows;
 /// Windows clipboard sync using a dedicated hidden Win32 message window + AddClipboardFormatListener
 /// and native CF_UNICODETEXT / CF_HDROP clipboard access (no WinForms/WPF dependency).
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class WindowsClipboardService : IClipboardSyncService
 {
     private const int WM_CLIPBOARDUPDATE = 0x031D;

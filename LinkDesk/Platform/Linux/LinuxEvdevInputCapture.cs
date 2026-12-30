@@ -159,7 +159,7 @@ public sealed class LinuxEvdevInputCapture : IInputCapture
             {
                 fixed (byte* pBuf = buf)
                 {
-                    nint bytesRead = read(fd, pBuf, buf.Length);
+                    nint bytesRead = read(fd, pBuf, (nuint)buf.Length);
                     if (bytesRead <= 0) continue;
 
                     anyRead = true;

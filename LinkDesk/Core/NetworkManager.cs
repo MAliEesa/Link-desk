@@ -399,6 +399,11 @@ public sealed class NetworkManager : IDisposable
         byte[] packet = new byte[payloadLen];
         if (!await ReadExactAsync(stream, packet, ct)) return null;
 
+        return DecryptPacket(aes, packet);
+    }
+
+    private static byte[] DecryptPacket(AesGcm aes, byte[] packet)
+    {
         ReadOnlySpan<byte> nonce = packet.AsSpan(0, 12);
         ReadOnlySpan<byte> tag = packet.AsSpan(12, 16);
         ReadOnlySpan<byte> ciphertext = packet.AsSpan(28);
