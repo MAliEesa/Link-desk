@@ -87,6 +87,12 @@ Allow TCP `48721` and UDP `48722` on your local network (e.g., `sudo ufw allow 4
 
 ---
 
+## Automated Cloud Builds (GitHub Actions)
+
+Builds also run automatically via **GitHub Actions** on every push to `main` (and can be triggered manually via `workflow_dispatch`). After a run completes, you can download the pre-built `LinkDesk.exe` (Windows) and `LinkDesk` binary + `.deb` package (Linux) directly from the repository's **Actions** tab under the latest workflow run's **Artifacts** section.
+
+---
+
 ## License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.

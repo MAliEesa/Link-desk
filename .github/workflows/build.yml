@@ -1,0 +1,66 @@
+name: Build LinkDesk (Windows & Linux)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Build Windows (win-x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish self-contained single-file LinkDesk.exe
+        shell: pwsh
+        run: |
+          dotnet publish LinkDesk/LinkDesk.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o Release-Build/win-x64
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkDesk-windows-x64
+          path: Release-Build/win-x64/LinkDesk.exe
+
+  build-linux:
+    name: Build Linux (linux-x64 & .deb)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Linux binary and build .deb package
+        run: |
+          chmod +x build-linux.sh installer/linux/build-deb.sh
+          ./build-linux.sh
+          ./installer/linux/build-deb.sh
+
+      - name: Upload Linux binary and .deb package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkDesk-linux-x64
+          path: |
+            Release-Build/linux-x64/LinkDesk
+            Release-Build/*.deb
