@@ -26,6 +26,12 @@ LinkDesk is a .NET 8 WPF Windows desktop application that lets one mouse and key
 
 ## Building & Running
 
+### Single-File Executable (No Visual Studio Required)
+
+To build a runnable `.exe`, just double-click `build-exe.bat`. The final app will appear in the `Release-Build` folder as `LinkDesk.exe`.
+
+### From Source / Visual Studio
+
 1. Open `LinkDesk.sln` in **Visual Studio 2022** (with the **.NET Desktop Development** workload / .NET 8 SDK) or run:
    ```powershell
    dotnet build LinkDesk.sln
