@@ -1,11 +1,12 @@
 using System.Runtime.InteropServices;
+using LinkDesk.Core;
 
-namespace LinkDesk.Core;
+namespace LinkDesk.Platform.Windows;
 
 /// <summary>
-/// Injects received mouse and keyboard events into the local Windows session using the Win32 SendInput API.
+/// Windows input injection via Win32 SendInput API.
 /// </summary>
-public sealed class InputInjector
+public sealed class WindowsInputInjector : IInputInjector
 {
     private const uint INPUT_MOUSE = 0;
     private const uint INPUT_KEYBOARD = 1;
@@ -54,14 +55,7 @@ public sealed class InputInjector
             inputs.Add(new INPUT
             {
                 type = INPUT_MOUSE,
-                U = new InputUnion
-                {
-                    mi = new MOUSEINPUT
-                    {
-                        mouseData = unchecked((uint)wheelDelta),
-                        dwFlags = MOUSEEVENTF_WHEEL
-                    }
-                }
+                U = new InputUnion { mi = new MOUSEINPUT { mouseData = unchecked((uint)wheelDelta), dwFlags = MOUSEEVENTF_WHEEL } }
             });
         }
 
@@ -70,14 +64,7 @@ public sealed class InputInjector
             inputs.Add(new INPUT
             {
                 type = INPUT_MOUSE,
-                U = new InputUnion
-                {
-                    mi = new MOUSEINPUT
-                    {
-                        mouseData = unchecked((uint)hWheelDelta),
-                        dwFlags = MOUSEEVENTF_HWHEEL
-                    }
-                }
+                U = new InputUnion { mi = new MOUSEINPUT { mouseData = unchecked((uint)hWheelDelta), dwFlags = MOUSEEVENTF_HWHEEL } }
             });
         }
 
@@ -147,15 +134,13 @@ public sealed class InputInjector
         SendInput(1, [input], Marshal.SizeOf<INPUT>());
     }
 
+    public void Dispose() { }
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct INPUT
-    {
-        public uint type;
-        public InputUnion U;
-    }
+    private struct INPUT { public uint type; public InputUnion U; }
 
     [StructLayout(LayoutKind.Explicit)]
     private struct InputUnion
@@ -168,29 +153,15 @@ public sealed class InputInjector
     [StructLayout(LayoutKind.Sequential)]
     private struct MOUSEINPUT
     {
-        public int dx;
-        public int dy;
-        public uint mouseData;
-        public uint dwFlags;
-        public uint time;
-        public IntPtr dwExtraInfo;
+        public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo;
     }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct KEYBDINPUT
     {
-        public ushort wVk;
-        public ushort wScan;
-        public uint dwFlags;
-        public uint time;
-        public IntPtr dwExtraInfo;
+        public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo;
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct HARDWAREINPUT
-    {
-        public uint uMsg;
-        public ushort wParamL;
-        public ushort wParamR;
-    }
+    private struct HARDWAREINPUT { public uint uMsg; public ushort wParamL; public ushort wParamR; }
 }

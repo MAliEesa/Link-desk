@@ -1,27 +1,45 @@
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
 using LinkDesk.Core;
 using LinkDesk.Models;
 using LinkDesk.UI;
 
 namespace LinkDesk;
 
-public partial class App : System.Windows.Application
+public sealed class App : Application
 {
     private LinkDeskCoordinator? _coordinator;
     private TrayIconManager? _trayIcon;
     private SettingsWindow? _settingsWindow;
 
-    protected override void OnStartup(StartupEventArgs e)
+    public override void Initialize()
     {
-        base.OnStartup(e);
+        AvaloniaXamlLoader.Load(this);
+    }
 
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            StartApplicationAsync(desktop);
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private async void StartApplicationAsync(IClassicDesktopStyleApplicationLifetime desktop)
+    {
         AppSettings settings = AppSettings.Load();
         if (!settings.IsInitialized)
         {
             var firstRun = new FirstRunWindow();
-            if (firstRun.ShowDialog() != true)
+            bool? accepted = await firstRun.ShowDialogAsync();
+            if (accepted != true)
             {
-                Shutdown();
+                desktop.Shutdown();
                 return;
             }
 
@@ -40,7 +58,7 @@ public partial class App : System.Windows.Application
                 _coordinator.Network.Disconnect();
                 _coordinator.KeyRotation.RegenerateKey(unlock: true);
             },
-            quitAction: QuitApplication);
+            quitAction: () => QuitApplication(desktop));
 
         ShowSettingsWindow();
     }
@@ -67,10 +85,10 @@ public partial class App : System.Windows.Application
         _settingsWindow.Activate();
     }
 
-    private void QuitApplication()
+    private void QuitApplication(IClassicDesktopStyleApplicationLifetime desktop)
     {
         _trayIcon?.Dispose();
         _coordinator?.Dispose();
-        Shutdown();
+        desktop.Shutdown();
     }
 }

@@ -1,14 +1,13 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using LinkDesk.Core;
 
-namespace LinkDesk.Core;
+namespace LinkDesk.Platform.Windows;
 
 /// <summary>
-/// Captures global mouse and keyboard input via Win32 low-level hooks (WH_MOUSE_LL, WH_KEYBOARD_LL).
-/// When the remote machine owns the cursor, local input is suppressed and forwarded over the network,
-/// while still listening for manual focus-switch hotkeys (Ctrl+Alt+Arrow).
+/// Windows low-level mouse and keyboard hook capture (WH_MOUSE_LL, WH_KEYBOARD_LL).
 /// </summary>
-public sealed class InputCapture : IDisposable
+public sealed class WindowsInputCapture : IInputCapture
 {
     private const int WH_KEYBOARD_LL = 13;
     private const int WH_MOUSE_LL = 14;
@@ -35,7 +34,7 @@ public sealed class InputCapture : IDisposable
     private const uint LLKHF_INJECTED = 0x00000010;
 
     private const int VK_CONTROL = 0x11;
-    private const int VK_MENU = 0x12; // Alt
+    private const int VK_MENU = 0x12;
     private const int VK_LEFT = 0x25;
     private const int VK_UP = 0x26;
     private const int VK_RIGHT = 0x27;
@@ -51,15 +50,14 @@ public sealed class InputCapture : IDisposable
     public bool IsCapturingForRemote { get; set; }
     public bool IsLeftMouseDown { get; private set; }
 
-    public event Action<int, int, int, int>? LocalMouseMoved; // x, y, wheelDelta, hWheelDelta
-    public event Action<int, int>? RemoteDeltaMoved; // dx, dy while capturing for remote
+    public event Action<int, int, int, int>? LocalMouseMoved;
+    public event Action<int, int>? RemoteDeltaMoved;
     public event Action<MouseButtonKind, bool, int, int>? MouseButtonEvent;
-    public event Action<int, int, bool, bool>? KeyboardEvent; // vk, scanCode, isDown, isExtended
+    public event Action<int, int, bool, bool>? KeyboardEvent;
     public event Action<RelativePosition>? HotkeySwitchRequested;
 
-    public InputCapture()
+    public WindowsInputCapture()
     {
-        // Keep delegate references alive for the lifetime of InputCapture
         _mouseProc = MouseHookCallback;
         _keyboardProc = KeyboardHookCallback;
     }
@@ -97,7 +95,6 @@ public sealed class InputCapture : IDisposable
         {
             var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
 
-            // Never intercept events injected by InputInjector
             if ((hookStruct.flags & LLMHF_INJECTED) != 0)
             {
                 return CallNextHookEx(_mouseHookId, nCode, wParam, lParam);
@@ -116,12 +113,9 @@ public sealed class InputCapture : IDisposable
                         {
                             RemoteDeltaMoved?.Invoke(dx, dy);
                         }
-                        return (IntPtr)1; // Suppress local cursor movement while controlling remote
+                        return (IntPtr)1;
                     }
-                    else
-                    {
-                        LocalMouseMoved?.Invoke(hookStruct.pt.X, hookStruct.pt.Y, 0, 0);
-                    }
+                    LocalMouseMoved?.Invoke(hookStruct.pt.X, hookStruct.pt.Y, 0, 0);
                     break;
 
                 case WM_MOUSEWHEEL:
@@ -218,7 +212,6 @@ public sealed class InputCapture : IDisposable
                 int vk = (int)hookStruct.vkCode;
                 bool isExtended = (hookStruct.flags & LLKHF_EXTENDED) != 0;
 
-                // Check Ctrl + Alt + Arrow manual focus-switch hotkey
                 if (isDown && IsCtrlAndAltPressed())
                 {
                     RelativePosition? dir = vk switch
@@ -248,24 +241,14 @@ public sealed class InputCapture : IDisposable
         return CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
     }
 
-    private static bool IsCtrlAndAltPressed()
-    {
-        bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
-        bool alt = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
-        return ctrl && alt;
-    }
+    private static bool IsCtrlAndAltPressed() =>
+        (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 &&
+        (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
 
-    public void Dispose()
-    {
-        Stop();
-    }
+    public void Dispose() => Stop();
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct POINT
-    {
-        public int X;
-        public int Y;
-    }
+    private struct POINT { public int X; public int Y; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MSLLHOOKSTRUCT

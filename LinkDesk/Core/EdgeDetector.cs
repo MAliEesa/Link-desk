@@ -1,11 +1,7 @@
-using System.Drawing;
-
 namespace LinkDesk.Core;
 
 /// <summary>
-/// Detects when the cursor reaches the configured screen edge (based on MachineLayout)
-/// and triggers a focus hand-off to or from the remote machine, with cooldown hysteresis
-/// to prevent rapid back-and-forth bouncing.
+/// Updates EdgeDetector to use cross-platform ScreenRect instead of System.Drawing.Rectangle.
 /// </summary>
 public sealed class EdgeDetector
 {
@@ -20,10 +16,6 @@ public sealed class EdgeDetector
         _layout = layout;
     }
 
-    /// <summary>
-    /// Checks whether a local cursor position (x, y) should hand off control to the remote machine.
-    /// Returns the normalized entry coordinates (nx, ny) on the remote screen if triggered.
-    /// </summary>
     public bool TryDetectLocalToRemoteHandoff(int x, int y, out double remoteEntryNx, out double remoteEntryNy)
     {
         remoteEntryNx = 0.5;
@@ -35,7 +27,7 @@ public sealed class EdgeDetector
         }
 
         _layout.RefreshLocalBounds();
-        Rectangle b = _layout.LocalVirtualBounds;
+        ScreenRect b = _layout.LocalVirtualBounds;
         var (nx, ny) = _layout.NormalizeLocalPoint(x, y);
 
         bool triggered = _layout.RemotePosition switch
@@ -51,7 +43,6 @@ public sealed class EdgeDetector
 
         _lastSwitchUtc = DateTime.UtcNow;
 
-        // Map exit edge onto the opposite entry edge on the remote screen
         (remoteEntryNx, remoteEntryNy) = _layout.RemotePosition switch
         {
             RelativePosition.Right => (0.015, ny),
@@ -64,10 +55,6 @@ public sealed class EdgeDetector
         return true;
     }
 
-    /// <summary>
-    /// Checks whether a virtual remote cursor (normalized [0..1]) has crossed back across the return edge
-    /// to return control to the local machine.
-    /// </summary>
     public bool TryDetectRemoteToLocalReturn(double remoteNx, double remoteNy, out double localEntryNx, out double localEntryNy)
     {
         localEntryNx = 0.5;

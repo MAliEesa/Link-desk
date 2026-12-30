@@ -1,6 +1,3 @@
-using System.Drawing;
-using System.Windows.Forms;
-
 namespace LinkDesk;
 
 /// <summary>
@@ -19,9 +16,12 @@ namespace Core
     /// <summary>
     /// Stores the spatial relationship between the local PC and the remote PC,
     /// plus virtual desktop bounds for coordinate normalization and edge hand-off.
+    /// Uses IScreenMetrics so it works identically on Windows and Linux (X11/Wayland).
     /// </summary>
     public sealed class MachineLayout
     {
+        private readonly IScreenMetrics _screenMetrics;
+
         public string LocalMachineName { get; set; } = "This PC";
         public string RemoteMachineName { get; set; } = "Remote PC";
 
@@ -31,27 +31,28 @@ namespace Core
         /// </summary>
         public RelativePosition RemotePosition { get; set; } = RelativePosition.Right;
 
-        public Rectangle LocalVirtualBounds { get; private set; }
-        public Size RemoteScreenSize { get; private set; } = new(1920, 1080);
+        public ScreenRect LocalVirtualBounds { get; private set; }
+        public (int Width, int Height) RemoteScreenSize { get; private set; } = (1920, 1080);
 
-        public MachineLayout()
+        public MachineLayout(IScreenMetrics screenMetrics)
         {
+            _screenMetrics = screenMetrics;
             RefreshLocalBounds();
         }
 
         public void RefreshLocalBounds()
         {
-            Rectangle bounds = SystemInformation.VirtualScreen;
+            ScreenRect bounds = _screenMetrics.GetVirtualScreenBounds();
             LocalVirtualBounds = bounds.Width > 0 && bounds.Height > 0
                 ? bounds
-                : new Rectangle(0, 0, 1920, 1080);
+                : new ScreenRect(0, 0, 1920, 1080);
         }
 
         public void UpdateRemoteScreenSize(int width, int height)
         {
             if (width > 0 && height > 0)
             {
-                RemoteScreenSize = new Size(width, height);
+                RemoteScreenSize = (width, height);
             }
         }
 
@@ -72,7 +73,7 @@ namespace Core
         /// </summary>
         public (double Nx, double Ny) NormalizeLocalPoint(int x, int y)
         {
-            Rectangle b = LocalVirtualBounds;
+            ScreenRect b = LocalVirtualBounds;
             double nx = Math.Clamp((double)(x - b.Left) / Math.Max(1, b.Width - 1), 0.0, 1.0);
             double ny = Math.Clamp((double)(y - b.Top) / Math.Max(1, b.Height - 1), 0.0, 1.0);
             return (nx, ny);
@@ -83,7 +84,7 @@ namespace Core
         /// </summary>
         public (int X, int Y) DenormalizeToLocalPoint(double nx, double ny)
         {
-            Rectangle b = LocalVirtualBounds;
+            ScreenRect b = LocalVirtualBounds;
             int x = b.Left + (int)Math.Round(Math.Clamp(nx, 0.0, 1.0) * Math.Max(1, b.Width - 1));
             int y = b.Top + (int)Math.Round(Math.Clamp(ny, 0.0, 1.0) * Math.Max(1, b.Height - 1));
             return (x, y);

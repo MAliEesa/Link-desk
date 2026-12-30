@@ -3,22 +3,25 @@ using LinkDesk.Models;
 namespace LinkDesk.Core;
 
 /// <summary>
-/// Central coordinator that wires together input capture/injection, edge hand-off,
-/// network transport, pairing, key rotation, clipboard sync, file transfer, and drag-drop.
+/// Central cross-platform coordinator that wires together input capture/injection,
+/// edge hand-off, network transport, pairing, key rotation, clipboard sync,
+/// file transfer, and drag-and-drop for both Windows and Linux.
 /// </summary>
 public sealed class LinkDeskCoordinator : IDisposable
 {
+    public DesktopSessionKind SessionKind { get; }
     public AppSettings Settings { get; }
+    public IScreenMetrics ScreenMetrics { get; }
     public MachineLayout Layout { get; }
     public KeyRotationService KeyRotation { get; }
     public PairingService Pairing { get; }
     public NetworkManager Network { get; }
-    public InputCapture InputCapture { get; }
-    public InputInjector InputInjector { get; }
+    public IInputCapture InputCapture { get; }
+    public IInputInjector InputInjector { get; }
     public EdgeDetector EdgeDetector { get; }
     public FileTransferService FileTransfer { get; }
-    public ClipboardSyncService ClipboardSync { get; }
-    public DragDropBridge DragDrop { get; }
+    public IClipboardSyncService ClipboardSync { get; }
+    public IDragDropBridge DragDrop { get; }
 
     private double _remoteVirtualNx = 0.5;
     private double _remoteVirtualNy = 0.5;
@@ -29,7 +32,10 @@ public sealed class LinkDeskCoordinator : IDisposable
     public LinkDeskCoordinator(AppSettings settings)
     {
         Settings = settings;
-        Layout = new MachineLayout
+        SessionKind = PlatformFactory.DetectSessionKind();
+        ScreenMetrics = PlatformFactory.CreateScreenMetrics(SessionKind);
+
+        Layout = new MachineLayout(ScreenMetrics)
         {
             LocalMachineName = settings.MachineName,
             RemotePosition = settings.RemotePosition
@@ -38,12 +44,12 @@ public sealed class LinkDeskCoordinator : IDisposable
         KeyRotation = new KeyRotationService(TimeSpan.FromMinutes(3));
         Pairing = new PairingService(KeyRotation, Layout);
         Network = new NetworkManager(Pairing, Layout);
-        InputCapture = new InputCapture();
-        InputInjector = new InputInjector();
+        InputCapture = PlatformFactory.CreateInputCapture(SessionKind, ScreenMetrics);
+        InputInjector = PlatformFactory.CreateInputInjector(SessionKind, ScreenMetrics);
         EdgeDetector = new EdgeDetector(Layout);
         FileTransfer = new FileTransferService(Network);
-        ClipboardSync = new ClipboardSyncService(Network, FileTransfer);
-        DragDrop = new DragDropBridge(Network, Layout, FileTransfer);
+        ClipboardSync = PlatformFactory.CreateClipboardSync(SessionKind, Network, FileTransfer);
+        DragDrop = PlatformFactory.CreateDragDropBridge(SessionKind, Network, Layout, FileTransfer, ClipboardSync);
 
         WireEvents();
     }
@@ -57,7 +63,7 @@ public sealed class LinkDeskCoordinator : IDisposable
         Network.StartListening(Settings.ListenPort);
         InputCapture.Start();
         ClipboardSync.Start();
-        DragDrop.InitializeOnUiThread();
+        DragDrop.Initialize();
     }
 
     public void UpdateRemotePosition(RelativePosition newPosition)
@@ -284,6 +290,7 @@ public sealed class LinkDeskCoordinator : IDisposable
         DragDrop.Dispose();
         ClipboardSync.Dispose();
         InputCapture.Dispose();
+        InputInjector.Dispose();
         Network.Dispose();
         Pairing.Dispose();
         KeyRotation.Dispose();
