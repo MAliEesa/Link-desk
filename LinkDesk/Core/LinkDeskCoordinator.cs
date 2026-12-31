@@ -111,6 +111,14 @@ public sealed class LinkDeskCoordinator : IDisposable
 
             if (Network.State != ConnectionState.Connected) return;
 
+            // While the left mouse button is held down on a platform with native drag-drop,
+            // let the edge-catcher window (IDropTarget / XDND) handle the hand-off if a file
+            // is being dragged, instead of prematurely switching cursor before DragEnter fires.
+            if (InputCapture.IsLeftMouseDown && DragDrop.IsNativeDragDropSupported)
+            {
+                return;
+            }
+
             if (EdgeDetector.TryDetectLocalToRemoteHandoff(x, y, out double entryNx, out double entryNy))
             {
                 HandOffControlToRemote(entryNx, entryNy);

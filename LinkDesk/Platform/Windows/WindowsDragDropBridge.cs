@@ -185,7 +185,7 @@ public sealed class WindowsDragDropBridge : IDragDropBridge
     {
         _layout.RefreshLocalBounds();
         ScreenRect b = _layout.LocalVirtualBounds;
-        const int thickness = 4;
+        const int thickness = 8;
 
         (int x, int y, int w, int h) = _layout.RemotePosition switch
         {
@@ -210,6 +210,10 @@ public sealed class WindowsDragDropBridge : IDragDropBridge
         {
             PostMessage(_edgeHwnd, WM_APP_UPDATE_EDGE, IntPtr.Zero, IntPtr.Zero);
         }
+
+        // Cancel the sender's local Explorer DoDragDrop loop cleanly so it doesn't stay
+        // modal on the sender PC while the user continues dragging on the remote PC.
+        SendEscapeKey();
 
         var (nx, ny) = _layout.NormalizeLocalPoint(screenX, screenY);
         RequestHandoffToRemote?.Invoke(nx, ny);
@@ -241,6 +245,10 @@ public sealed class WindowsDragDropBridge : IDragDropBridge
             OleInitialize(IntPtr.Zero);
             try
             {
+                // Ensure the receiver OS sees the left mouse button held down before DoDragDrop starts,
+                // otherwise Windows OLE immediately aborts DoDragDrop without tracking the cursor.
+                mouse_event(0x0002 /* MOUSEEVENTF_LEFTDOWN */, 0, 0, 0, UIntPtr.Zero);
+
                 var dataObj = new FileDropDataObject(localFilePaths);
                 var dropSource = new RemoteDropSource(
                     shouldDrop: () => _remoteDropRequested,
@@ -252,6 +260,7 @@ public sealed class WindowsDragDropBridge : IDragDropBridge
             }
             finally
             {
+                mouse_event(0x0004 /* MOUSEEVENTF_LEFTUP */, 0, 0, 0, UIntPtr.Zero);
                 OleUninitialize();
             }
         });
@@ -474,6 +483,16 @@ public sealed class WindowsDragDropBridge : IDragDropBridge
     [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG lpMsg);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] private static extern void PostQuitMessage(int nExitCode);
+    [DllImport("user32.dll")] private static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll")] private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+    private static void SendEscapeKey()
+    {
+        const byte VK_ESCAPE = 0x1B;
+        const uint KEYEVENTF_KEYUP = 0x0002;
+        keybd_event(VK_ESCAPE, 0, 0, UIntPtr.Zero);
+        keybd_event(VK_ESCAPE, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
 
     #endregion
 }
